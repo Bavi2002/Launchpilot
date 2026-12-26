@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "feature-flags")
+@Table(name = "feature_flags")
 public class FeatureFlag {
 
     @Id
@@ -41,7 +41,7 @@ public class FeatureFlag {
         return key;
     }
 
-    public void seKey(String key){
+    public void setKey(String key){
         this.key = key;
     }
 

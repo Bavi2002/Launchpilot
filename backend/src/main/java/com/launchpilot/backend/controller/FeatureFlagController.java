@@ -4,7 +4,9 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,6 +48,24 @@ public class FeatureFlagController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    @PatchMapping("/{id}/toggle")
+    public ResponseEntity<FeatureFlag> toggleFlag(@PathVariable Long id){
+        FeatureFlag toggled = featureFlagService.toggleFlag(id);
+        if(toggled == null){
+            return ResponseEntity.notFound().build();
+        }
 
+        return ResponseEntity.ok(toggled);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteFlag(@PathVariable Long id){
+        boolean deleted = featureFlagService.deleteFlag(id);
+        if(!deleted){
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
     
 }

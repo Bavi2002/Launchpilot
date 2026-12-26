@@ -1,6 +1,5 @@
 package com.launchpilot.backend.service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -26,5 +25,25 @@ public class FeatureFlagService {
 
     public FeatureFlag createFlag(FeatureFlag newFlag) {
         return featureFlagRepository.save(newFlag);
+    }
+
+    public FeatureFlag toggleFlag(Long id){
+        FeatureFlag flag = getFlagById(id);
+
+        if(flag == null){
+            return null;
+        }
+
+        flag.setEnabled(!flag.isEnabled());
+        return featureFlagRepository.save(flag);
+    }
+
+    public boolean deleteFlag(Long id){
+        if(!featureFlagRepository.existsById(id)){
+            return false;
+        }
+
+        featureFlagRepository.deleteById(id);
+        return true;
     }
 }
