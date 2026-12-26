@@ -1,20 +1,33 @@
 package com.launchpilot.backend.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "feature-flags")
 public class FeatureFlag {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, unique = true)
     private String key;
     private String name;
     private boolean enabled;
     private int rolloutPercentage;
     
-    public FeatureFlag(Long id, String key, String name,boolean enabled, int rolloutPercentage){
-        this.id  = id;
-        this.key = key;
-        this.name = name;
-        this.enabled = enabled;
-        this.rolloutPercentage = rolloutPercentage; 
-    }
+    // public FeatureFlag(Long id, String key, String name,boolean enabled, int rolloutPercentage){
+    //     this.id  = id;
+    //     this.key = key;
+    //     this.name = name;
+    //     this.enabled = enabled;
+    //     this.rolloutPercentage = rolloutPercentage; 
+    // }
 
     public Long getId(){
         return id;
