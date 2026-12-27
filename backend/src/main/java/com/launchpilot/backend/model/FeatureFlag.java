@@ -2,9 +2,13 @@ package com.launchpilot.backend.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -20,6 +24,14 @@ public class FeatureFlag {
     private String name;
     private boolean enabled;
     private int rolloutPercentage;
+
+    @ManyToOne
+    @JoinColumn(name="project_id")
+    private Project project;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EnvironmentType environment = EnvironmentType.DEVELOPMENT;
     
     // public FeatureFlag(Long id, String key, String name,boolean enabled, int rolloutPercentage){
     //     this.id  = id;
@@ -67,5 +79,21 @@ public class FeatureFlag {
 
     public void setRolloutPercentage(int rolloutPercentage){
         this.rolloutPercentage = rolloutPercentage;
+    }
+
+    public Project getProject(){
+        return project;
+    }
+
+    public void setProject(Project project){
+        this.project = project;
+    }
+
+    public EnvironmentType getEnvironmentType(){
+        return environment;
+    }
+
+    public void setEnvironmentType(EnvironmentType environment){
+        this.environment = environment;
     }
 }
