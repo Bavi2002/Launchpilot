@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.launchpilot.backend.model.FeatureFlag;
@@ -70,6 +71,12 @@ public class FeatureFlagController {
         }
 
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{key}/evaluate")
+    public ResponseEntity<Boolean> evaluateFlag(@PathVariable String key, @RequestParam String userId){        
+        boolean result = featureFlagService.evaluateFlag(key, userId);
+        return ResponseEntity.ok(result);
     }
 
 }

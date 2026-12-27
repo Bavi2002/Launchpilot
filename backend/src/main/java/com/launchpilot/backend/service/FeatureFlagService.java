@@ -50,4 +50,18 @@ public class FeatureFlagService {
         featureFlagRepository.deleteById(id);
         return true;
     }
+
+    public boolean evaluateFlag(String key, String userId){
+        FeatureFlag flag = featureFlagRepository.findByKey(key).orElse(null);
+        if(flag == null || !flag.isEnabled()) {
+            return false;
+        }else if(flag.getRolloutPercentage() == 100){
+            return true;
+        }else{
+           int bucket = Math.abs(userId.hashCode()) % 100;
+           return bucket < flag.getRolloutPercentage();
+        }
+
+
+    }
 }
