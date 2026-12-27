@@ -10,16 +10,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.launchpilot.backend.model.User;
 import com.launchpilot.backend.repository.UserRepository;
+import com.launchpilot.backend.security.JwtService;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
-
-    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    private JwtService jwtService;
+    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     @PostMapping("/register")
@@ -38,7 +40,8 @@ public class AuthController {
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
         } else {
-            return ResponseEntity.ok("Login Successfull");
+            String token = jwtService.generateToken(user.getUsername(),user.getRole().name());
+            return ResponseEntity.ok(token);
         }
     }
 }
