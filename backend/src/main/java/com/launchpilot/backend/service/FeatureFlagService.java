@@ -24,13 +24,17 @@ public class FeatureFlagService {
     }
 
     public FeatureFlag createFlag(FeatureFlag newFlag) {
-        return featureFlagRepository.save(newFlag);
+        if (newFlag.getRolloutPercentage() < 0 || newFlag.getRolloutPercentage() > 100) {
+            throw new IllegalArgumentException("Rollout percentage must be between 0 and 100");
+        } else {
+            return featureFlagRepository.save(newFlag);
+        }
     }
 
-    public FeatureFlag toggleFlag(Long id){
+    public FeatureFlag toggleFlag(Long id) {
         FeatureFlag flag = getFlagById(id);
 
-        if(flag == null){
+        if (flag == null) {
             return null;
         }
 
@@ -38,8 +42,8 @@ public class FeatureFlagService {
         return featureFlagRepository.save(flag);
     }
 
-    public boolean deleteFlag(Long id){
-        if(!featureFlagRepository.existsById(id)){
+    public boolean deleteFlag(Long id) {
+        if (!featureFlagRepository.existsById(id)) {
             return false;
         }
 

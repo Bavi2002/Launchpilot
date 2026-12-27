@@ -19,23 +19,23 @@ import com.launchpilot.backend.service.FeatureFlagService;
 @RestController
 @RequestMapping("/api/flags")
 public class FeatureFlagController {
-    
+
     private final FeatureFlagService featureFlagService;
 
-    public FeatureFlagController(FeatureFlagService featureFlagService){
-       this.featureFlagService = featureFlagService;
+    public FeatureFlagController(FeatureFlagService featureFlagService) {
+        this.featureFlagService = featureFlagService;
     }
 
     @GetMapping
-    public List<FeatureFlag> getAllFlags(){
+    public List<FeatureFlag> getAllFlags() {
         return featureFlagService.getAllFlags();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<FeatureFlag> getFlagById(@PathVariable Long id){
+    public ResponseEntity<FeatureFlag> getFlagById(@PathVariable Long id) {
         FeatureFlag flag = featureFlagService.getFlagById(id);
 
-        if(flag == null){
+        if (flag == null) {
             return ResponseEntity.notFound().build();
         }
 
@@ -43,15 +43,19 @@ public class FeatureFlagController {
     }
 
     @PostMapping
-    public ResponseEntity<FeatureFlag> createFlag(@RequestBody FeatureFlag newFlag){
-        FeatureFlag created = featureFlagService.createFlag(newFlag);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<FeatureFlag> createFlag(@RequestBody FeatureFlag newFlag) {
+        try {
+            FeatureFlag created = featureFlagService.createFlag(newFlag);
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @PatchMapping("/{id}/toggle")
-    public ResponseEntity<FeatureFlag> toggleFlag(@PathVariable Long id){
+    public ResponseEntity<FeatureFlag> toggleFlag(@PathVariable Long id) {
         FeatureFlag toggled = featureFlagService.toggleFlag(id);
-        if(toggled == null){
+        if (toggled == null) {
             return ResponseEntity.notFound().build();
         }
 
@@ -59,13 +63,13 @@ public class FeatureFlagController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteFlag(@PathVariable Long id){
+    public ResponseEntity<Void> deleteFlag(@PathVariable Long id) {
         boolean deleted = featureFlagService.deleteFlag(id);
-        if(!deleted){
+        if (!deleted) {
             return ResponseEntity.notFound().build();
         }
 
         return ResponseEntity.noContent().build();
     }
-    
+
 }

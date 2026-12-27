@@ -89,11 +89,11 @@ public class FeatureFlag {
         this.project = project;
     }
 
-    public EnvironmentType getEnvironmentType(){
+    public EnvironmentType getEnvironment(){
         return environment;
     }
 
-    public void setEnvironmentType(EnvironmentType environment){
+    public void setEnvironment(EnvironmentType environment){
         this.environment = environment;
     }
 }
