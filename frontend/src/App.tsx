@@ -1,122 +1,162 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import React, { useEffect, useState } from 'react'
+import type { FeatureFlag } from './types/FeatureFlag';
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [username, setUsername] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [token, setToken] = useState<string | null>(localStorage.getItem("token"));
+  const [error, setError] = useState<string>("");
+  const [flags, setFlags] = useState<FeatureFlag[]>([]);
+  const [newName, setNewName] = useState<string>("");
+  const [newKey, setNewKey] = useState<string>("");
+  const [newRollout, setNewRollout] = useState<number>(0);
+  const [newEnv, setNewEnv] = useState<"DEVELOPMENT" | "STAGING" | "PRODUCTION">("DEVELOPMENT");
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
 
-      <div className="ticks"></div>
+    const res = await fetch("http://localhost:8081/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+    if (res.ok) {
+      const jwt = await res.text();
+      localStorage.setItem("token", jwt);
+      setToken(jwt);
+    } else {
+      setError("Invalid Username or Password");
+    }
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  }
+
+  async function fetchFlags(authToken: string) {
+    const res = await fetch("http://localhost:8081/api/flags", {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+
+    if (res.ok) {
+      const data: FeatureFlag[] = await res.json();
+      setFlags(data);
+    }
+  }
+
+  async function handleToggle(id: number) {
+    const res = await fetch(`http://localhost:8081/api/flags/${id}/toggle`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}` },
+    })
+
+    if (res.ok) {
+      fetchFlags(token!);
+    }
+  }
+
+  async function handleDelete(id: number) {
+    const res = await fetch(`http://localhost:8081/api/flags/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    })
+
+    if (res.ok) {
+      fetchFlags(token!);
+    }
+  }
+
+  async function handleCreateFlag(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("http://localhost:8081/api/flags", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name: newName, key: newKey, rolloutPercentage: newRollout, environment: newEnv, enabled: false }),
+    })
+
+    if (res.ok) {
+      setNewName("");
+      setNewRollout(0);
+      setNewKey("");
+      fetchFlags(token!);
+    }
+  }
+
+  useEffect(() => {
+    if (token) {
+      fetchFlags(token);
+    }
+  }, [token])
+
+  if (token) {
+    return (
+      <div>
+        <h1>Launch pilot dashboard</h1>
+        <form onSubmit={handleCreateFlag}>
+          <input
+            type='text'
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder='Dark Mode'
+          />
+          <input
+            type='text'
+            value={newKey}
+            onChange={(e) => setNewKey(e.target.value)}
+            placeholder='dark-mode'
+          />
+          <input
+            type='number'
+            value={newRollout}
+            onChange={(e) => setNewRollout(Number(e.target.value))}
+            placeholder='20'
+          />
+          <select onChange={(e) => setNewEnv(e.target.value as "DEVELOPMENT" | "STAGING" | "PRODUCTION")}>
+            <option value={"DEVELOPMENT"}>Development</option>
+            <option value={"STAGING"}>Staging</option>
+            <option value={"PRODUCTION"}>Production</option>
+          </select>
+          <button type='submit'>Create Flag</button>
+        </form>
+        <ul>
+          {flags.map((flag) => (
+            <li key={flag.id}>
+              <strong>{flag.name}</strong>
+              ({flag.key}) - {flag.environment} - {flag.rolloutPercentage}% - {" "}
+              {flag.enabled ? "ON" : "OFF"}
+              <button onClick={() => {
+                handleToggle(flag.id)
+              }}>Toggle</button>
+              <button onClick={() => {
+                handleDelete(flag.id)
+              }}>Delete</button>
+            </li>
+          ))}
+        </ul>
+        <button onClick={() => { localStorage.removeItem("token"); setToken(null); }}>Logout</button>
+      </div>
+    )
+  }
+
+  return (<>
+    <form onSubmit={handleLogin}>
+      <input
+        type='text'
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
+        placeholder='Username'
+      />
+      <input
+        type='password'
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder='Password'
+      />
+
+      <button type='submit'>Login</button>
+    </form>
+    {error && <p>{error}</p>}
+  </>);
 }
 
 export default App
