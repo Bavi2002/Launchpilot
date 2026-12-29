@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import type { FeatureFlag } from './types/FeatureFlag';
+import type { Project } from './types/Project';
+import type { AuditLog } from './types/AuditLog';
 import './App.css'
 
 function App() {
@@ -12,23 +14,45 @@ function App() {
   const [newKey, setNewKey] = useState<string>("");
   const [newRollout, setNewRollout] = useState<number>(0);
   const [newEnv, setNewEnv] = useState<"DEVELOPMENT" | "STAGING" | "PRODUCTION">("DEVELOPMENT");
+  const [isRegister, setIsRegister] = useState<boolean>(false);
+  const [message, setMessage] = useState<string>("");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectName, setProjectName] = useState<string>("");
+  const [projectDesc, setProjectDesc] = useState<string>("");
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [evalKey, setEvalKey] = useState<string>("");
+  const [evalUserId, setEvalUserId] = useState<string>("");
+  const [evalResult, setEvalResult] = useState<boolean | null>(null);
+
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    const endpoint = isRegister ? "register" : "login";
 
-    const res = await fetch("http://localhost:8081/api/auth/login", {
+    const res = await fetch(`http://localhost:8081/api/auth/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     });
 
     if (res.ok) {
-      const jwt = await res.text();
-      localStorage.setItem("token", jwt);
-      setToken(jwt);
+      if (isRegister) {
+        setMessage("Account created, please login");
+        setIsRegister(!isRegister);
+      } else {
+        const jwt = await res.text();
+        localStorage.setItem("token", jwt);
+        setToken(jwt);
+      }
     } else {
-      setError("Invalid Username or Password");
+      const err = await res.text();
+      if (isRegister) {
+        setError("Username already exists: " + err);
+      } else {
+        setError("Invalid Username or Password");
+      }
+
     }
 
   }
@@ -41,8 +65,37 @@ function App() {
     if (res.ok) {
       const data: FeatureFlag[] = await res.json();
       setFlags(data);
+    } else {
+      setError("Fetching error");
     }
   }
+
+  async function fetchProjects(authToken: string) {
+    const res = await fetch("http://localhost:8081/api/projects", {
+      headers: { Authorization: `Bearer ${authToken}` },
+    })
+
+    if (res.ok) {
+      const data: Project[] = await res.json();
+      setProjects(data);
+    } else {
+      setError("Fetching error");
+    }
+  }
+
+  async function fetchAuditLogs(authToken: string) {
+    const res = await fetch("http://localhost:8081/api/audit-logs", {
+      headers: { Authorization: `Bearer ${authToken}` }
+    })
+
+    if (res.ok) {
+      const data: AuditLog[] = await res.json();
+      setAuditLogs(data);
+    } else {
+      setError("Fetching error");
+    }
+  }
+
 
   async function handleToggle(id: number) {
     const res = await fetch(`http://localhost:8081/api/flags/${id}/toggle`, {
@@ -51,7 +104,11 @@ function App() {
     })
 
     if (res.ok) {
+      setMessage("Successful");
       fetchFlags(token!);
+      fetchAuditLogs(token!);
+    } else {
+      setError("Error");
     }
   }
 
@@ -62,7 +119,11 @@ function App() {
     })
 
     if (res.ok) {
+      setMessage("Successful");
       fetchFlags(token!);
+      fetchAuditLogs(token!);
+    } else {
+      setError("Error");
     }
   }
 
@@ -78,13 +139,52 @@ function App() {
       setNewName("");
       setNewRollout(0);
       setNewKey("");
+      setMessage("Successful");
       fetchFlags(token!);
+      fetchAuditLogs(token!);
+    } else {
+      setError("Error");
     }
   }
+
+  async function handleCreateProject(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("http://localhost:8081/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name: projectName, description: projectDesc }),
+    })
+
+    if (res.ok) {
+      setProjectDesc("");
+      setProjectName("");
+      setMessage("Successful");
+      fetchProjects(token!);
+    } else {
+      setError("Error");
+    }
+  }
+
+  async function handleEvaluate(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch(`http://localhost:8081/api/flags/${evalKey}/evaluate?userId=${evalUserId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+
+    if (res.ok) {
+      setMessage("Successful");
+      setEvalResult(await res.json());
+    } else {
+      setError("Error");
+    }
+  }
+
 
   useEffect(() => {
     if (token) {
       fetchFlags(token);
+      fetchProjects(token);
+      fetchAuditLogs(token);
     }
   }, [token])
 
@@ -92,6 +192,8 @@ function App() {
     return (
       <div>
         <h1>Launch pilot dashboard</h1>
+        {message && <p>{message}</p>}
+        {error && <p>{error}</p>}
         <form onSubmit={handleCreateFlag}>
           <input
             type='text'
@@ -111,7 +213,7 @@ function App() {
             onChange={(e) => setNewRollout(Number(e.target.value))}
             placeholder='20'
           />
-          <select onChange={(e) => setNewEnv(e.target.value as "DEVELOPMENT" | "STAGING" | "PRODUCTION")}>
+          <select value={newEnv} onChange={(e) => setNewEnv(e.target.value as "DEVELOPMENT" | "STAGING" | "PRODUCTION")}>
             <option value={"DEVELOPMENT"}>Development</option>
             <option value={"STAGING"}>Staging</option>
             <option value={"PRODUCTION"}>Production</option>
@@ -134,6 +236,59 @@ function App() {
           ))}
         </ul>
         <button onClick={() => { localStorage.removeItem("token"); setToken(null); }}>Logout</button>
+
+        <form onSubmit={handleCreateProject}>
+          <input
+            type='text'
+            value={projectName}
+            onChange={(e) => setProjectName(e.target.value)}
+            placeholder='Enter name'
+          />
+          <input
+            type='text'
+            value={projectDesc}
+            onChange={(e) => setProjectDesc(e.target.value)}
+            placeholder='Enter description'
+          />
+          <button type='submit'>Create projects</button>
+        </form>
+        <ul>
+          {projects.map((project) => (
+            <li key={project.id}>
+              <strong>{project.name}</strong>
+              <p>{project.description}</p>
+            </li>
+          ))}
+        </ul>
+
+        <form onSubmit={handleEvaluate}>
+          <input
+            type='text'
+            value={evalKey}
+            onChange={(e) => setEvalKey(e.target.value)}
+            placeholder='eval id'
+          />
+          <input
+            type='text'
+            value={evalUserId}
+            onChange={(e) => setEvalUserId(e.target.value)}
+            placeholder='Eval userid'
+          />
+          <button type='submit'>Submit eval</button>
+        </form>
+
+        {evalResult != null && <p>Result: {evalResult ? "ENABLED" : "DISABLED"}</p>}
+
+        <ul>
+          {auditLogs.map((logs) => (
+            <li key={logs.id}>
+              Action: {logs.action}
+              FlagKey: {logs.flagKey}
+              Details: {logs.details}
+              Created: {logs.createdAt}
+            </li>
+          ))}
+        </ul>
       </div>
     )
   }
@@ -153,9 +308,12 @@ function App() {
         placeholder='Password'
       />
 
-      <button type='submit'>Login</button>
+      <button type='submit'>{isRegister ? "Switch to Login" : "Switch to Register"}</button>
+      <button type='button' onClick={() => setIsRegister(isRegister)}>{isRegister ? "Switch to Register" : "Switch to login"}</button>
+      {message && <p>{message}</p>}
+      {error && <p>{error}</p>}
     </form>
-    {error && <p>{error}</p>}
+
   </>);
 }
 

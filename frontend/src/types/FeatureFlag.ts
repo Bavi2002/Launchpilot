@@ -4,5 +4,5 @@ export interface FeatureFlag{
     name: string;
     enabled: boolean;
     rolloutPercentage: number;
-    environment: "DEVLOPMENT" | "STAGING" | "PRODUCTION";
+    environment: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
 }
