@@ -2,6 +2,7 @@ package com.launchpilot.backend.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,7 +21,7 @@ public class AuditLogController {
 
     @GetMapping("/api/audit-logs")
     public List<AuditLog> getAllLog(){
-        return auditLogRepository.findAll();
+        return auditLogRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
     }
 
 }

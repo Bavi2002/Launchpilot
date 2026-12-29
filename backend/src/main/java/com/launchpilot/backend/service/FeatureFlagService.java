@@ -68,7 +68,7 @@ public class FeatureFlagService {
         } else if (flag.getRolloutPercentage() == 100) {
             return true;
         } else {
-            int bucket = Math.abs(userId.hashCode()) % 100;
+            int bucket = Math.floorMod(userId.hashCode(), 100);
             return bucket < flag.getRolloutPercentage();
         }
 

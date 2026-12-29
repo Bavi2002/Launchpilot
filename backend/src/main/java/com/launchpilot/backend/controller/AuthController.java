@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.launchpilot.backend.model.Role;
 import com.launchpilot.backend.model.User;
 import com.launchpilot.backend.repository.UserRepository;
 import com.launchpilot.backend.security.JwtService;
@@ -32,6 +33,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body("Username already exists");
         }
         request.setPassword(passwordEncoder.encode(request.getPassword()));
+        request.setRole(Role.USER);
         userRepository.save(request);
         return ResponseEntity.status(HttpStatus.CREATED).body("User registered successfully");
     }
